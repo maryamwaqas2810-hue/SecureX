@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SecureX — Maryam Waqas</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Space+Mono:wght@400;700&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --bg:      #0a0e1a;
+  --bg2:     #0f1426;
+  --surface: rgba(255,255,255,0.04);
+  --surface2:rgba(255,255,255,0.07);
+  --border:  rgba(255,255,255,0.08);
+  --border2: rgba(139,92,246,0.3);
+  --violet:  #8b5cf6;
+  --violet2: #a78bfa;
+  --rose:    #f43f5e;
+  --amber:   #f59e0b;
+  --muted:   #6b7280;
+  --text:    #f1f5f9;
+  --text2:   #94a3b8;
+  --gold:    #f59e0b;
+  --glow:    0 0 40px rgba(139,92,246,0.15);
+  --shadow:  0 20px 60px rgba(0,0,0,0.5);
+  --shadow2: 0 4px 16px rgba(0,0,0,0.3);
+}
+
+body {
+  font-family: 'Outfit', sans-serif;
+  background: var(--bg);
+  min-height: 100vh;
+  color: var(--text);
+  overflow-x: hidden;
+}
+
+/* Grid noise texture */
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background-image:
+    linear-gradient(rgba(139,92,246,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(139,92,246,0.03) 1px, transparent 1px);
+  background-size: 48px 48px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Glow orbs */
+body::after {
+  content: '';
+  position: fixed;
+  width: 700px; height: 700px;
+  background: radial-gradient(circle, rgba(139,92,246,0.12) 0%, transparent 65%);
+  top: -200px; right: -200px;
+  border-radius: 50%;
+  pointer-events: none;
+  animation: orb1 12s ease-in-out infinite alternate;
+  z-index: 0;
+}
+
+.orb2 {
+  position: fixed;
+  width: 500px; height: 500px;
+  background: radial-gradient(circle, rgba(244,63,94,0.08) 0%, transparent 65%);
+  bottom: -150px; left: -100px;
+  border-radius: 50%;
+  pointer-events: none;
+  animation: orb2 15s ease-in-out infinite alternate;
+  z-index: 0;
+}
+
+@keyframes orb1 { to { transform: translate(-80px, 100px) scale(1.15); } }
+@keyframes orb2 { to { transform: translate(80px, -80px) scale(0.85); } }
+
+.wrap {
+  position: relative;
+  z-index: 1;
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 56px 24px 80px;
+}
+
+/* ── HEADER ── */
+header {
+  text-align: center;
+  margin-bottom: 56px;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(139,92,246,0.1);
+  border: 1px solid rgba(139,92,246,0.25);
+  border-radius: 100px;
+  padding: 7px 20px;
+  font-family: 'Space Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--violet2);
+  margin-bottom: 24px;
+}
+
+.badge::before {
+  content: '';
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--violet);
+  box-shadow: 0 0 8px var(--violet);
+  animation: pulse 2s ease-in-out infinite;
+}
+
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+h1 {
+  font-family: 'Playfair Display', serif;
+  font-size: 72px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1;
+  letter-spacing: -2px;
+  margin-bottom: 12px;
+}
+
+h1 em {
+  font-style: italic;
+  font-weight: 400;
+  background: linear-gradient(135deg, var(--violet), var(--rose));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.tagline {
+  color: var(--text2);
+  font-size: 15px;
+  font-weight: 300;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  margin-top: 10px;
+}
+
+.dev-credit {
+  font-family: 'Space Mono', monospace;
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 2px;
+  margin-top: 16px;
+}
+
+.dev-credit span {
+  color: var(--gold);
+  font-weight: 700;
+}
+
+/* ── TABS ── */
+.tabs {
+  display: flex;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 5px;
+  width: fit-content;
+  margin: 0 auto 40px;
+  box-shadow: var(--shadow2);
+  gap: 4px;
+}
+
+.tab {
+  font-family: 'Outfit', sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.5px;
+  padding: 10px 32px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.tab.active {
+  background: linear-gradient(135deg, var(--violet), #6d28d9);
+  color: white;
+  box-shadow: 0 4px 20px rgba(139,92,246,0.4);
+}
+
+/* ── SECTIONS ── */
+.section { display: none; }
+.section.active { display: block; }
+
+/* ── CIPHER GRID ── */
+.cipher-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+
+@media(max-width: 640px) { .cipher-grid { grid-template-columns: 1fr; } }
+
+/* ── GLASS CARD ── */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  padding: 32px;
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(24px);
+  transition: border-color 0.3s, box-shadow 0.3s;
+  position: relative;
+  overflow: hidden;
+}
+
+.card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(139,92,246,0.4), transparent);
+}
+
+.card:hover {
+  border-color: rgba(139,92,246,0.2);
+  box-shadow: var(--shadow), var(--glow);
+}
+
+.card-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 26px;
+}
+
+.card-icon {
+  width: 40px; height: 40px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(139,92,246,0.2), rgba(109,40,217,0.3));
+  border: 1px solid rgba(139,92,246,0.25);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.card-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 24px;
+  color: var(--text);
+  font-weight: 400;
+}
+
+/* ── FORM ELEMENTS ── */
+.field { margin-bottom: 16px; }
+
+.field label {
+  display: block;
+  font-family: 'Space Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+
+textarea, input[type=text], select {
+  width: 100%;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  color: var(--text);
+  font-family: 'Space Mono', monospace;
+  font-size: 12px;
+  padding: 12px 16px;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+  appearance: none;
+}
+
+textarea { height: 90px; resize: none; }
+
+textarea::placeholder, input::placeholder { color: rgba(148,163,184,0.35); }
+
+textarea:focus, input[type=text]:focus, select:focus {
+  border-color: rgba(139,92,246,0.5);
+  background: rgba(139,92,246,0.05);
+  box-shadow: 0 0 0 3px rgba(139,92,246,0.1);
+}
+
+select option { background: #1a1f35; color: var(--text); }
+
+/* ── BUTTONS ── */
+.btn-main {
+  width: 100%;
+  padding: 13px;
+  background: linear-gradient(135deg, var(--violet), #6d28d9);
+  color: white;
+  border: none;
+  border-radius: 12px;
+  font-family: 'Outfit', sans-serif;
+  font-weight: 600;
+  font-size: 14px;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  transition: all 0.25s;
+  margin-top: 4px;
+  box-shadow: 0 4px 20px rgba(139,92,246,0.3);
+}
+
+.btn-main:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 28px rgba(139,92,246,0.5);
+  filter: brightness(1.1);
+}
+
+.btn-main:active { transform: scale(0.98); }
+
+.btn-copy {
+  width: 100%;
+  padding: 10px;
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  font-family: 'Outfit', sans-serif;
+  font-size: 13px;
+  cursor: pointer;
+  margin-top: 8px;
+  transition: all 0.2s;
+  letter-spacing: 0.3px;
+}
+
+.btn-copy:hover {
+  border-color: var(--violet2);
+  color: var(--violet2);
+  background: rgba(139,92,246,0.06);
+}
+
+/* ── RESULT BOX ── */
+.result-box {
+  background: rgba(0,0,0,0.25);
+  border: 1px dashed rgba(139,92,246,0.2);
+  border-radius: 12px;
+  padding: 14px 16px;
+  font-family: 'Space Mono', monospace;
+  font-size: 11px;
+  color: var(--violet2);
+  min-height: 76px;
+  word-break: break-all;
+  line-height: 1.8;
+  margin-top: 6px;
+}
+
+/* ── ALGO HINT ── */
+.hint {
+  background: rgba(139,92,246,0.06);
+  border-left: 3px solid var(--violet);
+  border-radius: 0 10px 10px 0;
+  padding: 9px 13px;
+  font-family: 'Space Mono', monospace;
+  font-size: 10px;
+  color: var(--violet2);
+  line-height: 1.7;
+  margin-top: 8px;
+  opacity: 0.85;
+}
+
+/* ── PASSWORD SECTION ── */
+.pass-wrap {
+  max-width: 580px;
+  margin: 0 auto;
+}
+
+.pass-input-wrap {
+  position: relative;
+}
+
+.pass-input-wrap input {
+  width: 100%;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  color: var(--text);
+  font-family: 'Space Mono', monospace;
+  font-size: 16px;
+  padding: 14px 52px 14px 16px;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  letter-spacing: 3px;
+}
+
+.pass-input-wrap input:focus {
+  border-color: rgba(139,92,246,0.5);
+  box-shadow: 0 0 0 3px rgba(139,92,246,0.1);
+  background: rgba(139,92,246,0.05);
+}
+
+.eye {
+  position: absolute;
+  right: 16px; top: 50%;
+  transform: translateY(-50%);
+  background: none; border: none;
+  color: var(--muted); cursor: pointer;
+  font-size: 17px;
+  transition: color 0.2s;
+}
+
+.eye:hover { color: var(--violet2); }
+
+/* Strength segments */
+.segs {
+  display: flex;
+  gap: 6px;
+  margin: 16px 0 8px;
+}
+
+.seg {
+  flex: 1;
+  height: 4px;
+  border-radius: 4px;
+  background: rgba(255,255,255,0.07);
+  transition: background 0.35s, box-shadow 0.35s;
+}
+
+.str-label {
+  font-family: 'Space Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  height: 22px;
+  margin-bottom: 20px;
+}
+
+/* Check grid */
+.check-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.chk {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+  border-radius: 12px;
+  font-family: 'Outfit', sans-serif;
+  font-size: 12px;
+  font-weight: 400;
+  border: 1px solid var(--border);
+  background: rgba(255,255,255,0.03);
+  color: var(--muted);
+  transition: all 0.25s;
+}
+
+.chk.ok {
+  background: rgba(139,92,246,0.08);
+  border-color: rgba(139,92,246,0.3);
+  color: var(--violet2);
+}
+
+.chk-dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+  box-shadow: 0 0 6px currentColor;
+}
+
+/* ── TOAST ── */
+.toast {
+  position: fixed;
+  bottom: 32px; right: 32px;
+  background: rgba(139,92,246,0.9);
+  color: white;
+  font-family: 'Space Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  padding: 13px 24px;
+  border-radius: 12px;
+  box-shadow: 0 8px 32px rgba(139,92,246,0.4);
+  transform: translateY(80px);
+  opacity: 0;
+  transition: all 0.35s cubic-bezier(0.34,1.56,0.64,1);
+  z-index: 999;
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255,255,255,0.15);
+}
+
+.toast.show { transform: translateY(0); opacity: 1; }
+
+/* ── DIVIDER ── */
+.divider {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(139,92,246,0.25), transparent);
+  margin: 20px 0;
+}
+</style>
+</head>
+<body>
+
+<div class="orb2"></div>
+
+<div class="wrap">
+
+  <!-- HEADER -->
+  <header>
+    <div class="badge">Information Security Tool</div>
+    <h1>Secure<em>X</em></h1>
+    <p class="tagline">Encode &nbsp;·&nbsp; Decode &nbsp;·&nbsp; Protect</p>
+    <div class="dev-credit">Crafted by <span>Maryam Waqas</span></div>
+  </header>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('cipher', this)">Encode / Decode</button>
+    <button class="tab" onclick="switchTab('password', this)">Password Shield</button>
+  </div>
+
+  <!-- CIPHER TAB -->
+  <div id="cipher" class="section active">
+    <div class="cipher-grid">
+
+      <!-- ENCRYPT -->
+      <div class="card">
+        <div class="card-head">
+          <div class="card-icon">🔒</div>
+          <div class="card-title">Encode</div>
+        </div>
+
+        <div class="field">
+          <label>Plaintext Message</label>
+          <textarea id="plainText" placeholder="Write your message here..."></textarea>
+        </div>
+
+        <div class="field">
+          <label>Cipher Method</label>
+          <select id="encAlgo" onchange="updateHint('enc')">
+            <option value="caesar">Caesar Cipher</option>
+            <option value="vigenere">Vigenère Cipher</option>
+            <option value="aes">AES-256</option>
+          </select>
+          <div class="hint" id="encHint">Provide a numeric shift value (e.g. 3). Each letter advances by that many positions.</div>
+        </div>
+
+        <div class="field">
+          <label>Private Key</label>
+          <input type="text" id="encKey" placeholder="Set your secret key..." />
+        </div>
+
+        <button class="btn-main" onclick="doEncrypt()">Encode Message →</button>
+
+        <div class="divider"></div>
+
+        <div class="field">
+          <label>Encoded Output</label>
+          <div class="result-box" id="encResult">Your encoded text will show here...</div>
+        </div>
+        <button class="btn-copy" onclick="copyText('encResult')">⎘ &nbsp;Copy Output</button>
+      </div>
+
+      <!-- DECRYPT -->
+      <div class="card">
+        <div class="card-head">
+          <div class="card-icon">🔓</div>
+          <div class="card-title">Decode</div>
+        </div>
+
+        <div class="field">
+          <label>Encoded Text</label>
+          <textarea id="cipherText" placeholder="Paste your encoded text here..."></textarea>
+        </div>
+
+        <div class="field">
+          <label>Cipher Method</label>
+          <select id="decAlgo" onchange="updateHint('dec')">
+            <option value="caesar">Caesar Cipher</option>
+            <option value="vigenere">Vigenère Cipher</option>
+            <option value="aes">AES-256</option>
+          </select>
+          <div class="hint" id="decHint">Provide a numeric shift value (e.g. 3). Each letter advances by that many positions.</div>
+        </div>
+
+        <div class="field">
+          <label>Private Key (must match encoding key)</label>
+          <input type="text" id="decKey" placeholder="Enter your original key..." />
+        </div>
+
+        <button class="btn-main" onclick="doDecrypt()">Decode Message →</button>
+
+        <div class="divider"></div>
+
+        <div class="field">
+          <label>Decoded Output</label>
+          <div class="result-box" id="decResult">Your decoded text will show here...</div>
+        </div>
+        <button class="btn-copy" onclick="copyText('decResult')">⎘ &nbsp;Copy Output</button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- PASSWORD TAB -->
+  <div id="password" class="section">
+    <div class="pass-wrap">
+      <div class="card">
+        <div class="card-head">
+          <div class="card-icon">🛡️</div>
+          <div class="card-title">Password Shield</div>
+        </div>
+
+        <div class="field">
+          <label>Test Your Password</label>
+          <div class="pass-input-wrap">
+            <input type="password" id="passInput" placeholder="Enter a password to analyze..." oninput="checkStrength(this.value)" />
+            <button class="eye" onclick="togglePass()">👁</button>
+          </div>
+        </div>
+
+        <div class="segs">
+          <div class="seg" id="sg1"></div>
+          <div class="seg" id="sg2"></div>
+          <div class="seg" id="sg3"></div>
+          <div class="seg" id="sg4"></div>
+          <div class="seg" id="sg5"></div>
+          <div class="seg" id="sg6"></div>
+        </div>
+
+        <div class="str-label" id="strLabel"></div>
+
+        <div class="check-grid" id="checkGrid"></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── TAB SWITCH ──
+function switchTab(id, btn) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ── ALGO HINTS ──
+const hints = {
+  caesar:   'Provide a numeric shift value (e.g. 3). Each letter advances by that many positions.',
+  vigenere: 'Use a keyword as your key (e.g. "secret"). Each character shifts by a different amount.',
+  aes:      'Choose any passphrase as key. AES-256 is a military-grade encryption standard.'
+};
+
+function updateHint(side) {
+  const algo = document.getElementById(side + 'Algo').value;
+  document.getElementById(side + 'Hint').textContent = hints[algo];
+}
+
+// ── CAESAR ──
+function caesarEncrypt(text, shift) {
+  return text.split('').map(c => {
+    if (c >= 'A' && c <= 'Z') return String.fromCharCode((c.charCodeAt(0) - 65 + shift) % 26 + 65);
+    if (c >= 'a' && c <= 'z') return String.fromCharCode((c.charCodeAt(0) - 97 + shift) % 26 + 97);
+    return c;
+  }).join('');
+}
+function caesarDecrypt(text, shift) { return caesarEncrypt(text, 26 - (shift % 26)); }
+
+// ── VIGENERE ──
+function vigenereEncrypt(text, key) {
+  key = key.toLowerCase(); let j = 0, r = '';
+  for (let c of text) {
+    if (c >= 'A' && c <= 'Z') { r += String.fromCharCode((c.charCodeAt(0) - 65 + key.charCodeAt(j++ % key.length) - 97) % 26 + 65); }
+    else if (c >= 'a' && c <= 'z') { r += String.fromCharCode((c.charCodeAt(0) - 97 + key.charCodeAt(j++ % key.length) - 97) % 26 + 97); }
+    else r += c;
+  }
+  return r;
+}
+function vigenereDecrypt(text, key) {
+  key = key.toLowerCase(); let j = 0, r = '';
+  for (let c of text) {
+    if (c >= 'A' && c <= 'Z') { r += String.fromCharCode((c.charCodeAt(0) - 65 - (key.charCodeAt(j++ % key.length) - 97) + 26) % 26 + 65); }
+    else if (c >= 'a' && c <= 'z') { r += String.fromCharCode((c.charCodeAt(0) - 97 - (key.charCodeAt(j++ % key.length) - 97) + 26) % 26 + 97); }
+    else r += c;
+  }
+  return r;
+}
+
+// ── AES ──
+function aesEncrypt(t, k) { return CryptoJS.AES.encrypt(t, k).toString(); }
+function aesDecrypt(t, k) {
+  try { const b = CryptoJS.AES.decrypt(t, k); return b.toString(CryptoJS.enc.Utf8) || 'Wrong key!'; }
+  catch(e) { return 'Error: Invalid text or wrong key!'; }
+}
+
+// ── MAIN ENCRYPT ──
+function doEncrypt() {
+  const text = document.getElementById('plainText').value;
+  const algo = document.getElementById('encAlgo').value;
+  const key  = document.getElementById('encKey').value;
+  if (!text || !key) { showToast('Please fill in all fields!'); return; }
+  let r = algo === 'caesar' ? caesarEncrypt(text, parseInt(key) || 3)
+        : algo === 'vigenere' ? vigenereEncrypt(text, key)
+        : aesEncrypt(text, key);
+  document.getElementById('encResult').textContent = r;
+}
+
+// ── MAIN DECRYPT ──
+function doDecrypt() {
+  const text = document.getElementById('cipherText').value;
+  const algo = document.getElementById('decAlgo').value;
+  const key  = document.getElementById('decKey').value;
+  if (!text || !key) { showToast('Please fill in all fields!'); return; }
+  let r = algo === 'caesar' ? caesarDecrypt(text, parseInt(key) || 3)
+        : algo === 'vigenere' ? vigenereDecrypt(text, key)
+        : aesDecrypt(text, key);
+  document.getElementById('decResult').textContent = r;
+}
+
+// ── COPY ──
+function copyText(id) {
+  const t = document.getElementById(id).textContent;
+  navigator.clipboard.writeText(t).then(() => showToast('Copied to clipboard!')).catch(() => showToast('Copy failed'));
+}
+
+// ── TOAST ──
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// ── PASSWORD STRENGTH ──
+const chkCfg = [
+  { label: 'Min 8 characters',   fn: p => p.length >= 8 },
+  { label: 'Min 12 characters',  fn: p => p.length >= 12 },
+  { label: 'Uppercase (A–Z)',    fn: p => /[A-Z]/.test(p) },
+  { label: 'Lowercase (a–z)',    fn: p => /[a-z]/.test(p) },
+  { label: 'Digit (0–9)',        fn: p => /[0-9]/.test(p) },
+  { label: 'Symbol (!@#…)',      fn: p => /[^A-Za-z0-9]/.test(p) },
+];
+
+const segColors = ['','#f43f5e','#fb923c','#f59e0b','#84cc16','#22d3ee','#8b5cf6'];
+const segLabels = ['','Critical','Weak','Moderate','Fair','Strong','Excellent'];
+
+function checkStrength(pass) {
+  const score = pass.length ? chkCfg.filter(c => c.fn(pass)).length : 0;
+  const color = segColors[score];
+
+  for (let i = 1; i <= 6; i++) {
+    const s = document.getElementById('sg' + i);
+    s.style.background = i <= score ? color : 'rgba(255,255,255,0.07)';
+    s.style.boxShadow = i <= score ? `0 0 8px ${color}66` : 'none';
+  }
+
+  const lbl = document.getElementById('strLabel');
+  lbl.textContent = pass.length ? segLabels[score] : '';
+  lbl.style.color = color;
+
+  document.getElementById('checkGrid').innerHTML = pass.length
+    ? chkCfg.map(c => {
+        const ok = c.fn(pass);
+        return `<div class="chk ${ok ? 'ok' : ''}"><div class="chk-dot"></div>${c.label}</div>`;
+      }).join('')
+    : '';
+}
+
+function togglePass() {
+  const i = document.getElementById('passInput');
+  i.type = i.type === 'password' ? 'text' : 'password';
+}
+</script>
+</body>
+</html>
